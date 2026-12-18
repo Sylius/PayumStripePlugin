@@ -7,5 +7,6 @@
         <import resource="services/payum_mocks.xml"/>
         <import resource="services/mocker.xml"/>
         <import resource="services/page.xml"/>
+        <import resource="services/checkout_lifecycle.xml"/>
     </imports>
 </container>

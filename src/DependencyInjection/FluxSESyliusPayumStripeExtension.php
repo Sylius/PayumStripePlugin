@@ -43,6 +43,10 @@ class FluxSESyliusPayumStripeExtension extends Extension implements PrependExten
             $configs['line_item_image']['localhost_pattern'],
         );
 
+        foreach ($configs['checkout_session_return'] as $name => $value) {
+            $container->setParameter('flux_se.sylius_payum_stripe.checkout_session.return.' . $name, $value);
+        }
+
         $loader = new YamlFileLoader(
             $container,
             new FileLocator(dirname(__DIR__) . '/Resources/config'),

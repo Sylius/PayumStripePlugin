@@ -60,7 +60,7 @@ final class PaymentIntentMocker
             });
     }
 
-    public function mockRetrieveAction(string $status): void
+    public function mockRetrieveAction(string $status, ?string $captureMethod = null): void
     {
         $mock = $this->mocker->mockService(
             'tests.flux_se.sylius_payum_stripe_plugin.behat.mocker.action.retrieve_payment_intent',
@@ -83,11 +83,12 @@ final class PaymentIntentMocker
         $mock
             ->shouldReceive('execute')
             ->once()
-            ->andReturnUsing(function (RetrievePaymentIntent $request) use ($status) {
+            ->andReturnUsing(function (RetrievePaymentIntent $request) use ($status, $captureMethod) {
                 $request->setApiResource(PaymentIntent::constructFrom([
                     'id' => $request->getId(),
                     'object' => PaymentIntent::OBJECT_NAME,
                     'status' => $status,
+                    'capture_method' => $captureMethod,
                     'client_secret' => '1234567890',
                 ]));
             });

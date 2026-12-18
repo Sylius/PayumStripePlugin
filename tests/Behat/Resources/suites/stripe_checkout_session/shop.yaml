@@ -41,6 +41,8 @@ default:
         - sylius.behat.context.ui.shop.checkout.thank_you
 
         - tests.flux_se.sylius_payum_stripe_plugin.behat.context.ui.shop.stripe_checkout_session
+        - tests.flux_se.sylius_payum_stripe_plugin.behat.context.ui.shop.stripe_checkout_session_lifecycle
+        - tests.flux_se.sylius_payum_stripe_plugin.behat.context.ui.shop.stripe_checkout_session_concurrency
       filters:
         tags: "@paying_with_stripe_checkout_session_during_checkout&&@ui"
     stripe_checkout_session_payment_configuration:

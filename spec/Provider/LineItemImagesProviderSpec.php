@@ -42,8 +42,10 @@ final class LineItemImagesProviderSpec extends ObjectBehavior
             $productImage->getWrappedObject(),
         ]));
         $imagineCacheManager
-            ->getBrowserPath('/path/image.jpg', 'my_filter')
+            ->generateUrl('/path/image.jpg', 'my_filter')
             ->willReturn('https://somewhere-online.tld/path/image.jpg');
+
+        $imagineCacheManager->getBrowserPath('/path/image.jpg', 'my_filter')->shouldNotBeCalled();
 
         $this->getImageUrlFromProduct($product)->shouldReturn('https://somewhere-online.tld/path/image.jpg');
 
@@ -64,7 +66,7 @@ final class LineItemImagesProviderSpec extends ObjectBehavior
             $productImage->getWrappedObject(),
         ]));
         $imagineCacheManager
-            ->getBrowserPath('/path/image.jpg', 'my_filter')
+            ->generateUrl('/path/image.jpg', 'my_filter')
             ->willReturn('https://localhost/path/image.jpg');
 
         $this->getImageUrlFromProduct($product)->shouldReturn('https://somewhere-online.tld/fallbak.jpg');
@@ -82,8 +84,8 @@ final class LineItemImagesProviderSpec extends ObjectBehavior
         $orderItem->getProduct()->willReturn($product);
         $product->getImages()->willReturn(new ArrayCollection());
         $imagineCacheManager
-            ->getBrowserPath('https://somewhere-online.tld/fallbak.jpg', 'my_filter')
-            ->willReturn('https://somewhere-online.tld/fallbak.jpg');
+            ->generateUrl('https://somewhere-online.tld/fallbak.jpg', 'my_filter')
+            ->shouldNotBeCalled();
 
         $this->getImageUrlFromProduct($product)->shouldReturn('https://somewhere-online.tld/fallbak.jpg');
 

@@ -21,6 +21,13 @@ final class CheckoutSessionMocker
     /** @var MockerInterface */
     private $mocker;
 
+    private ?Session $createdSession = null;
+
+    public function getCreatedSession(): ?Session
+    {
+        return $this->createdSession;
+    }
+
     public function __construct(MockerInterface $mocker)
     {
         $this->mocker = $mocker;
@@ -28,6 +35,7 @@ final class CheckoutSessionMocker
 
     public function mockCreateAction(): void
     {
+        $this->createdSession = null;
         $mockCreateSession = $this->mocker->mockService(
             'tests.flux_se.sylius_payum_stripe_plugin.behat.mocker.action.create_session',
             AbstractCreateAction::class
@@ -55,9 +63,11 @@ final class CheckoutSessionMocker
                 $session = Session::constructFrom(array_merge([
                     'id' => 'cs_1',
                     'object' => Session::OBJECT_NAME,
+                    'status' => Session::STATUS_OPEN,
                     'payment_intent' => 'pi_1',
                     'url' => 'https://checkout.stripe.com/c/pay/cs_1',
                 ], $rModel->getArrayCopy()));
+                $this->createdSession = $session;
                 $request->setApiResource($session);
             });
     }
