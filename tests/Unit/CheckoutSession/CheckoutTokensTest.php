@@ -6,8 +6,12 @@ namespace Tests\FluxSE\SyliusPayumStripePlugin\Unit\CheckoutSession;
 
 use DateTimeImmutable;
 use FluxSE\SyliusPayumStripePlugin\Api\Payum\AfterUrlProvider;
+use FluxSE\SyliusPayumStripePlugin\CheckoutSession\CheckoutTokenStorage;
 use FluxSE\SyliusPayumStripePlugin\CheckoutSession\CheckoutTokens;
+use Payum\Core\Action\GetTokenAction;
 use Payum\Core\Model\Identity;
+use Payum\Core\Model\Token;
+use Payum\Core\Request\GetToken;
 use Payum\Core\Storage\StorageInterface;
 use PHPUnit\Framework\TestCase;
 use Sylius\Bundle\PayumBundle\Model\GatewayConfigInterface;
@@ -18,7 +22,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class CheckoutTokensTest extends TestCase
 {
-    public function testTheNotificationReferenceIsStableAndResolvesThePayment(): void
+    public function testTheStableNotificationReferenceResolvesOnlyForTheWebhook(): void
     {
         $payment = $this->createMock(PaymentInterface::class);
         $payment->method('getId')->willReturn(42);
@@ -37,7 +41,23 @@ final class CheckoutTokensTest extends TestCase
 
         $hash = $tokens->createNotifyToken($payment, 'stripe')->getHash();
         self::assertSame($hash, $tokens->createNotifyToken($payment, 'stripe')->getHash());
-        self::assertSame($identity, $tokens->find($hash, CheckoutTokens::NOTIFY)?->getDetails());
+
+        $legacy = new Token();
+        $legacy->setHash('existing-payum-token');
+        $storage = $this->createMock(StorageInterface::class);
+        $storage->expects(self::exactly(2))->method('find')->with($legacy->getHash())->willReturn($legacy);
+        $browserStorage = new CheckoutTokenStorage($storage, $tokens);
+        $getToken = new GetTokenAction(new CheckoutTokenStorage($storage, $tokens, CheckoutTokens::NOTIFY));
+
+        $request = new GetToken($hash);
+        $getToken->execute($request);
+        self::assertSame($identity, $request->getToken()->getDetails());
+        self::assertNull($browserStorage->find($hash));
+
+        $legacyRequest = new GetToken($legacy->getHash());
+        $getToken->execute($legacyRequest);
+        self::assertSame($legacy, $legacyRequest->getToken());
+        self::assertSame($legacy, $browserStorage->find($legacy->getHash()));
     }
 
     public function testTamperingAndUseAsAReturnTokenAreRejectedBeforeLoadingThePayment(): void
@@ -93,8 +113,16 @@ final class CheckoutTokensTest extends TestCase
         parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
         $hash = $query['payum_token'] ?? null;
         self::assertIsString($hash);
-        self::assertSame($url, $tokens->find($hash, CheckoutTokens::RETURN)?->getTargetUrl());
-        self::assertNull($tokens->find($hash, CheckoutTokens::RETURN));
+        $storage = $this->createMock(StorageInterface::class);
+        $storage->expects(self::never())->method('find');
+        $browserStorage = new CheckoutTokenStorage($storage, $tokens);
+        $notifyStorage = new CheckoutTokenStorage($storage, $tokens, CheckoutTokens::NOTIFY);
+
+        self::assertNull($notifyStorage->find($hash));
+        $returnToken = $browserStorage->find($hash);
+        self::assertInstanceOf(Token::class, $returnToken);
+        self::assertSame($url, $returnToken->getTargetUrl());
+        self::assertNull($browserStorage->find($hash));
     }
 
     public function testAnAbsoluteReturnUrlKeepsItsParametersAndReplacesThePayumToken(): void

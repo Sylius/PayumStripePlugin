@@ -14,10 +14,13 @@ final class CheckoutTokenStorage implements StorageInterface
 
     private CheckoutTokens $tokens;
 
-    public function __construct(StorageInterface $storage, CheckoutTokens $tokens)
+    private string $purpose;
+
+    public function __construct(StorageInterface $storage, CheckoutTokens $tokens, string $purpose = CheckoutTokens::RETURN)
     {
         $this->storage = $storage;
         $this->tokens = $tokens;
+        $this->purpose = $purpose;
     }
 
     public function create(): object
@@ -48,7 +51,7 @@ final class CheckoutTokenStorage implements StorageInterface
     public function find($id): ?object
     {
         if (is_string($id) && 0 === strpos($id, CheckoutTokens::PREFIX)) {
-            return $this->tokens->find($id, CheckoutTokens::RETURN);
+            return $this->tokens->find($id, $this->purpose);
         }
 
         return $this->storage->find($id);

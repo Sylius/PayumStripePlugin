@@ -16,11 +16,18 @@ services:
       $storage: '@flux_se.sylius_payum_stripe.checkout_session.token_storage.inner'
       $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
 
+  flux_se.sylius_payum_stripe.checkout_session.notify_token_storage:
+    class: FluxSE\SyliusPayumStripePlugin\CheckoutSession\CheckoutTokenStorage
+    arguments:
+      $storage: '@flux_se.sylius_payum_stripe.checkout_session.token_storage.inner'
+      $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
+      $purpose: 'notify'
+
   flux_se.sylius_payum_stripe.action.get_checkout_notification_token:
     public: true
-    class: FluxSE\SyliusPayumStripePlugin\Action\StripeCheckoutSession\GetCheckoutNotificationTokenAction
+    class: Payum\Core\Action\GetTokenAction
     arguments:
-      $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
+      $tokenStorage: '@flux_se.sylius_payum_stripe.checkout_session.notify_token_storage'
     tags:
       - name: payum.action
         factory: stripe_checkout_session
