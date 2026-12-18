@@ -81,13 +81,11 @@ final class StripeCheckoutSessionMocker
 
     public function mockGoBackPayment(callable $action): void
     {
-        $this->mockExpireSession(Session::STATUS_OPEN);
-        $this->mockSessionSync(
-            $action,
-            Session::STATUS_OPEN,
-            Session::PAYMENT_STATUS_UNPAID,
-            PaymentIntent::STATUS_REQUIRES_PAYMENT_METHOD
-        );
+        $this->checkoutSessionMocker->mockAllAction(Session::STATUS_EXPIRED);
+        $this->paymentIntentMocker->mockRetrieveAction(PaymentIntent::STATUS_CANCELED, PaymentIntent::CAPTURE_METHOD_AUTOMATIC);
+        $action();
+
+        $this->mocker->unmockAll();
     }
 
     public function mockSuccessfulPayment(callable $notifyAction, callable $action): void
@@ -98,6 +96,7 @@ final class StripeCheckoutSessionMocker
             Session::PAYMENT_STATUS_PAID,
             PaymentIntent::STATUS_SUCCEEDED
         );
+        $this->checkoutSessionMocker->mockAllAction(Session::STATUS_COMPLETE);
         $this->mockPaymentIntentSync($action, PaymentIntent::STATUS_SUCCEEDED);
     }
 
@@ -109,11 +108,13 @@ final class StripeCheckoutSessionMocker
             Session::PAYMENT_STATUS_UNPAID,
             PaymentIntent::STATUS_REQUIRES_CAPTURE
         );
+        $this->checkoutSessionMocker->mockAllAction(Session::STATUS_COMPLETE);
         $this->mockPaymentIntentSync($action, PaymentIntent::STATUS_REQUIRES_CAPTURE);
     }
 
     public function mockSuccessfulPaymentWithoutWebhook(callable $action): void
     {
+        $this->checkoutSessionMocker->mockAllAction(Session::STATUS_COMPLETE);
         $this->mockSessionSync(
             $action,
             Session::STATUS_COMPLETE,
@@ -124,6 +125,7 @@ final class StripeCheckoutSessionMocker
 
     public function mockSuccessfulPaymentWithoutWebhookUsingAuthorize(callable $action): void
     {
+        $this->checkoutSessionMocker->mockAllAction(Session::STATUS_COMPLETE);
         $this->mockSessionSync(
             $action,
             Session::STATUS_COMPLETE,

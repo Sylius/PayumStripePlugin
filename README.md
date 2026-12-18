@@ -257,9 +257,27 @@ will make a Payum `Capture` or an `Authorize` and respond with the Stripe Checko
 }
 ```
 
-Since this endpoint is not able to get any data from you, a service can be decorated to specify the Stripe Checkout Session `success_url` you need. 
-Decorate this service : `flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session` to generate your own dedicated url.
-You will have access to the Sylius `Payment` to decide what is the url/route and the parameters of it.
+Stripe Checkout uses one idempotency key per Sylius payment. The shop and API use the same return URL and signed
+references, even when Payum issues different capture tokens. Use a strong Symfony `APP_SECRET` shared by all application workers.
+Changing it invalidates signed references issued with the previous secret.
+
+The default return route is `sylius_shop_order_after_pay`. Configure the Checkout return route, optional public origin,
+and extra parameters for other storefronts. Set the origin when requests for the same payment can use different hosts
+or schemes. Include any non-default HTTPS port in that origin.
+
+```yaml
+flux_se_sylius_payum_stripe:
+    checkout_session_return:
+        route: sylius_shop_order_after_pay
+        origin: 'https://shop.example.com'
+```
+
+For per-payment routing, decorate `flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session`.
+The provider can return a route name or an absolute URL. Return the same destination and parameters for every capture
+of the payment, regardless of which endpoint starts it.
+
+Stripe can prune an idempotency key after 24 hours. A retry after that window can create another session if Sylius
+never recorded the original Stripe resource. A customer can start their first Checkout at any age of the Sylius payment.
 
 ## Security issues
 

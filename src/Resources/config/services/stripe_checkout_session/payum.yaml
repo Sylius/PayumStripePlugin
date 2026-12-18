@@ -1,5 +1,58 @@
 services:
 
+  flux_se.sylius_payum_stripe.checkout_session.tokens:
+    class: FluxSE\SyliusPayumStripePlugin\CheckoutSession\CheckoutTokens
+    arguments:
+      $payments: '@payum.storage.flux_se_sylius_payment'
+      $urls: '@router'
+      $secret: '%kernel.secret%'
+      $returnProvider: '@flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session'
+      $returnOrigin: '%flux_se.sylius_payum_stripe.checkout_session.return.origin%'
+
+  flux_se.sylius_payum_stripe.checkout_session.token_storage:
+    class: FluxSE\SyliusPayumStripePlugin\CheckoutSession\CheckoutTokenStorage
+    decorates: payum.security.token_storage
+    arguments:
+      $storage: '@flux_se.sylius_payum_stripe.checkout_session.token_storage.inner'
+      $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
+
+  flux_se.sylius_payum_stripe.action.get_checkout_notification_token:
+    public: true
+    class: FluxSE\SyliusPayumStripePlugin\Action\StripeCheckoutSession\GetCheckoutNotificationTokenAction
+    arguments:
+      $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
+    tags:
+      - name: payum.action
+        factory: stripe_checkout_session
+        prepend: true
+        alias: flux_se.sylius_payum_stripe.get_checkout_notification_token
+
+  flux_se.sylius_payum_stripe.checkout_session.open_session_finder:
+    class: FluxSE\SyliusPayumStripePlugin\CheckoutSession\OpenCheckoutSessionFinder
+
+  flux_se.sylius_payum_stripe.action.checkout_payment_intent_status:
+    public: true
+    class: FluxSE\SyliusPayumStripePlugin\Action\StripeCheckoutSession\CheckoutPaymentIntentStatusAction
+    arguments:
+      $sessions: '@flux_se.sylius_payum_stripe.checkout_session.open_session_finder'
+    tags:
+      - name: payum.action
+        factory: stripe_checkout_session
+        prepend: true
+        alias: flux_se.sylius_payum_stripe.checkout_payment_intent_status
+
+  flux_se.sylius_payum_stripe.action.idempotent_checkout_session_capture:
+    public: true
+    class: FluxSE\SyliusPayumStripePlugin\Action\StripeCheckoutSession\IdempotentCaptureAction
+    arguments:
+      $tokens: '@flux_se.sylius_payum_stripe.checkout_session.tokens'
+      $sessions: '@flux_se.sylius_payum_stripe.checkout_session.open_session_finder'
+    tags:
+      - name: payum.action
+        factory: stripe_checkout_session
+        prepend: true
+        alias: flux_se.sylius_payum_stripe.idempotent_checkout_session_capture
+
   flux_se.sylius_payum_stripe.action.convert_payment:
     public: true
     class: FluxSE\SyliusPayumStripePlugin\Action\ConvertPaymentAction
@@ -16,7 +69,3 @@ services:
     arguments:
       $expireSessionRequestFactory: '@flux_se.sylius_payum_stripe.factory.expire_session_request'
       $allSessionRequestFactory: '@flux_se.sylius_payum_stripe.factory.all_session_request'
-    tags:
-      - name: payum.extension
-        factory: stripe_checkout_session
-        alias: flux_se.sylius_payum_stripe.extension.cancel_existing_payment_intent

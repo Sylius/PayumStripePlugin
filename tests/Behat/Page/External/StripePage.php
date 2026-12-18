@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\FluxSE\SyliusPayumStripePlugin\Behat\Page\External;
 
 use ArrayAccess;
+use Behat\Mink\Driver\BrowserKitDriver;
 use Behat\Mink\Exception\DriverException;
 use Behat\Mink\Session;
 use FriendsOfBehat\PageObjectExtension\Page\Page;
@@ -12,7 +13,9 @@ use Payum\Core\Security\TokenInterface;
 use RuntimeException;
 use Sylius\Component\Resource\Repository\RepositoryInterface;
 use Symfony\Component\HttpKernel\HttpKernelBrowser;
+use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\CheckoutSessionMocker;
 use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Page\Shop\PayumNotifyPageInterface;
+use Webmozart\Assert\Assert;
 
 final class StripePage extends Page implements StripePageInterface
 {
@@ -36,7 +39,8 @@ final class StripePage extends Page implements StripePageInterface
         RepositoryInterface $securityTokenRepository,
         HttpKernelBrowser $client,
         PayumNotifyPageInterface $payumNotifyPage,
-        string $gatewayName
+        string $gatewayName,
+        private ?CheckoutSessionMocker $checkoutSessionMocker = null,
     ) {
         parent::__construct($session, $minkParameters);
 
@@ -51,17 +55,46 @@ final class StripePage extends Page implements StripePageInterface
      */
     public function captureOrAuthorizeThenGoToAfterUrl(): void
     {
-        try {
-            $token = $this->findToken();
-        } catch (RuntimeException $e) {
-            // No easy way to know if we need authorize or not
-            $token = $this->findToken('authorize');
+        $returnUrl = $this->checkoutSessionMocker?->getCreatedSession()?->success_url;
+        if (null !== $returnUrl) {
+            $this->getDriver()->visit($returnUrl);
+
+            return;
         }
 
-        // Capture or Authorize
-        $this->getDriver()->visit($token->getTargetUrl());
+        $token = $this->findCaptureOrAuthorizeToken();
+        $driver = $this->getDriver();
+        if ($driver instanceof BrowserKitDriver) {
+            $client = $driver->getClient();
+            $followRedirects = $client->isFollowingRedirects();
+            $client->followRedirects(false);
 
-        $this->getDriver()->visit($token->getAfterUrl());
+            try {
+                $driver->visit($token->getTargetUrl());
+            } finally {
+                $client->followRedirects($followRedirects);
+            }
+        } else {
+            $driver->visit($token->getTargetUrl());
+        }
+
+        $driver->visit($token->getAfterUrl());
+    }
+
+    public function goToAfterUrl(): void
+    {
+        $this->getDriver()->visit(
+            $this->checkoutSessionMocker?->getCreatedSession()?->cancel_url ?? $this->findCaptureOrAuthorizeToken()->getAfterUrl(),
+        );
+    }
+
+    private function findCaptureOrAuthorizeToken(): TokenInterface
+    {
+        try {
+            return $this->findToken();
+        } catch (RuntimeException) {
+            return $this->findToken('authorize');
+        }
     }
 
     /**
@@ -87,13 +120,15 @@ final class StripePage extends Page implements StripePageInterface
 
     public function notify(string $content): void
     {
-        $notifyToken = $this->findToken('notify');
+        $session = $this->checkoutSessionMocker?->getCreatedSession();
+        $notifyHash = $session?->metadata['token_hash'] ?? $this->findToken('notify')->getHash();
+        Assert::string($notifyHash);
 
         $notifyUrl = $this->payumNotifyPage->getNotifyUrl([
             'gateway' => $this->gatewayName,
         ]);
 
-        $payload = sprintf($content, $notifyToken->getHash());
+        $payload = sprintf($content, $notifyHash);
         $this->client->request(
             'POST',
             $notifyUrl,
