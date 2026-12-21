@@ -257,9 +257,14 @@ will make a Payum `Capture` or an `Authorize` and respond with the Stripe Checko
 }
 ```
 
-Since this endpoint is not able to get any data from you, a service can be decorated to specify the Stripe Checkout Session `success_url` you need. 
-Decorate this service : `flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session` to generate your own dedicated url.
-You will have access to the Sylius `Payment` to decide what is the url/route and the parameters of it.
+Stripe Checkout uses one idempotency key per Sylius payment. The shop and API use the same return URL and signed
+references across captures. Keep the Symfony `APP_SECRET` consistent across workers to validate these references.
+Stripe can prune an idempotency key after 24 hours. If Sylius never recorded the original Stripe resource, retrying
+after that window can create another session.
+
+The default return route is `sylius_shop_order_after_pay`. Decorate
+`flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session` to choose a stable route and parameters for
+each payment. Return an absolute URL from this provider if the shop and API use different public hosts or schemes.
 
 ## Security issues
 

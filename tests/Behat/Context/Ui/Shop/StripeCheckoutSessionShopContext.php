@@ -7,15 +7,20 @@ namespace Tests\FluxSE\SyliusPayumStripePlugin\Behat\Context\Ui\Shop;
 use Behat\Behat\Context\Context;
 use Behat\MinkExtension\Context\MinkContext;
 use RuntimeException;
+use Stripe\ApiRequestor;
 use Stripe\Checkout\Session;
 use Stripe\Event;
+use Stripe\HttpClient\CurlClient;
 use Sylius\Behat\Page\Shop\Checkout\CompletePageInterface;
 use Sylius\Behat\Page\Shop\Order\ShowPageInterface;
+use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\RejectUnexpectedStripeRequests;
 use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\StripeCheckoutSessionMocker;
 use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Page\External\StripePage;
 
 class StripeCheckoutSessionShopContext extends MinkContext implements Context
 {
+    private RejectUnexpectedStripeRequests $stripeHttpClient;
+
     private StripeCheckoutSessionMocker $stripeCheckoutSessionMocker;
 
     private CompletePageInterface $summaryPage;
@@ -34,6 +39,20 @@ class StripeCheckoutSessionShopContext extends MinkContext implements Context
         $this->summaryPage = $summaryPage;
         $this->orderDetails = $orderDetails;
         $this->paymentPage = $paymentPage;
+    }
+
+    /** @BeforeScenario */
+    public function blockStripeNetwork(): void
+    {
+        $this->stripeHttpClient = new RejectUnexpectedStripeRequests();
+        ApiRequestor::setHttpClient($this->stripeHttpClient);
+    }
+
+    /** @AfterScenario */
+    public function verifyStripeNetworkWasNotUsed(): void
+    {
+        ApiRequestor::setHttpClient(CurlClient::instance());
+        $this->stripeHttpClient->assertNoRequests();
     }
 
     /**
@@ -138,7 +157,7 @@ class StripeCheckoutSessionShopContext extends MinkContext implements Context
     public function iClickOnGoBackDuringMyStripePayment(): void
     {
         $this->stripeCheckoutSessionMocker->mockGoBackPayment(function () {
-            $this->paymentPage->captureOrAuthorizeThenGoToAfterUrl();
+            $this->paymentPage->goToCheckoutCancelUrl();
         });
     }
 

@@ -19,4 +19,4 @@ services:
   flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session:
     class: FluxSE\SyliusPayumStripePlugin\Api\Payum\AfterUrlProvider
     arguments:
-      $afterPath: 'sylius_shop_homepage'
+      $afterPath: 'sylius_shop_order_after_pay'
