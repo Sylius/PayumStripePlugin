@@ -7,6 +7,7 @@ namespace FluxSE\SyliusPayumStripePlugin\CommandHandler;
 use FluxSE\SyliusPayumStripePlugin\Command\CancelPayment;
 use FluxSE\SyliusPayumStripePlugin\Factory\CancelRequestFactoryInterface;
 use Payum\Core\Payum;
+use Stripe\PaymentIntent;
 use Sylius\Component\Core\Repository\PaymentRepositoryInterface;
 
 final class CancelPaymentHandler extends AbstractPayumPaymentHandler
@@ -40,6 +41,12 @@ final class CancelPaymentHandler extends AbstractPayumPaymentHandler
         }
 
         $details = $payment->getDetails();
+        if (PaymentIntent::OBJECT_NAME === ($details['object'] ?? null) &&
+            PaymentIntent::STATUS_CANCELED === ($details['status'] ?? null)
+        ) {
+            return;
+        }
+
         if (isset($details['expires_at']) && $details['expires_at'] <= (new \DateTime())->getTimestamp()) {
             return;
         }

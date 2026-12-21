@@ -1,0 +1,5 @@
+framework:
+  cache:
+    pools:
+      tests.stripe_checkout_session_api:
+        adapter: cache.adapter.filesystem

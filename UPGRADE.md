@@ -1,3 +1,9 @@
+# Checkout Session API return URLs
+
+Stripe Checkout uses the same return route for the shop and API. The default route is `sylius_shop_order_after_pay`.
+To use a custom destination, decorate `flux_se.sylius_payum_stripe.api.payum.after_url.stripe_checkout_session`
+and return a stable destination per payment.
+
 # UPGRADE FROM `v2.0.17` to `v2.0.18`
 
 ## `secret_key` set to a standard Stripe secret key (`sk_*`) is deprecated

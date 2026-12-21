@@ -12,7 +12,9 @@ use Payum\Core\Security\TokenInterface;
 use RuntimeException;
 use Sylius\Component\Resource\Repository\RepositoryInterface;
 use Symfony\Component\HttpKernel\HttpKernelBrowser;
+use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\CheckoutSessionMocker;
 use Tests\FluxSE\SyliusPayumStripePlugin\Behat\Page\Shop\PayumNotifyPageInterface;
+use Webmozart\Assert\Assert;
 
 final class StripePage extends Page implements StripePageInterface
 {
@@ -36,7 +38,8 @@ final class StripePage extends Page implements StripePageInterface
         RepositoryInterface $securityTokenRepository,
         HttpKernelBrowser $client,
         PayumNotifyPageInterface $payumNotifyPage,
-        string $gatewayName
+        string $gatewayName,
+        private ?CheckoutSessionMocker $checkoutSessionMocker = null,
     ) {
         parent::__construct($session, $minkParameters);
 
@@ -51,6 +54,13 @@ final class StripePage extends Page implements StripePageInterface
      */
     public function captureOrAuthorizeThenGoToAfterUrl(): void
     {
+        $returnUrl = $this->checkoutSessionMocker?->getCreatedSession()?->success_url;
+        if (null !== $returnUrl) {
+            $this->getDriver()->visit($returnUrl);
+
+            return;
+        }
+
         try {
             $token = $this->findToken();
         } catch (RuntimeException $e) {
@@ -62,6 +72,13 @@ final class StripePage extends Page implements StripePageInterface
         $this->getDriver()->visit($token->getTargetUrl());
 
         $this->getDriver()->visit($token->getAfterUrl());
+    }
+
+    public function goToCheckoutCancelUrl(): void
+    {
+        $url = $this->checkoutSessionMocker?->getCreatedSession()?->cancel_url;
+        Assert::string($url);
+        $this->getDriver()->visit($url);
     }
 
     /**
@@ -87,13 +104,15 @@ final class StripePage extends Page implements StripePageInterface
 
     public function notify(string $content): void
     {
-        $notifyToken = $this->findToken('notify');
+        $session = $this->checkoutSessionMocker?->getCreatedSession();
+        $notifyHash = $session?->metadata['token_hash'] ?? $this->findToken('notify')->getHash();
+        Assert::string($notifyHash);
 
         $notifyUrl = $this->payumNotifyPage->getNotifyUrl([
             'gateway' => $this->gatewayName,
         ]);
 
-        $payload = sprintf($content, $notifyToken->getHash());
+        $payload = sprintf($content, $notifyHash);
         $this->client->request(
             'POST',
             $notifyUrl,

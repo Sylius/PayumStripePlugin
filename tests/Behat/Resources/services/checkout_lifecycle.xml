@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <defaults public="true" />
+
+        <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.barrier"
+                 class="Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\CheckoutSessionRequestBarrier" />
+
+        <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.storage"
+                 class="Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\StatefulCheckoutSessionStorage">
+            <argument type="service" id="tests.stripe_checkout_session_api" />
+        </service>
+
+        <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.action"
+                 class="Tests\FluxSE\SyliusPayumStripePlugin\Behat\Mocker\Api\StatefulCheckoutSessionAction">
+            <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.storage" />
+            <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.barrier" />
+            <tag name="payum.action" factory="stripe_checkout_session" prepend="true" />
+        </service>
+
+        <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.context.ui.shop.stripe_checkout_session_concurrency"
+                 class="Tests\FluxSE\SyliusPayumStripePlugin\Behat\Context\Ui\Shop\StripeCheckoutSessionConcurrencyContext">
+            <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.storage" />
+            <argument type="service" id="sylius.behat.page.shop.checkout.complete" />
+            <argument type="service" id="sylius.repository.order" />
+            <argument type="service" id="sylius.manager.order" />
+            <argument type="service" id="payum" />
+            <argument>%kernel.environment%</argument>
+            <argument>%kernel.debug%</argument>
+        </service>
+
+        <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.context.ui.shop.stripe_checkout_session_lifecycle"
+                 class="Tests\FluxSE\SyliusPayumStripePlugin\Behat\Context\Ui\Shop\StripeCheckoutSessionLifecycleContext">
+            <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.stripe_checkout_session_api.storage" />
+            <argument type="service" id="sylius.repository.order" />
+            <argument type="service" id="sylius.manager.order" />
+            <argument type="service" id="payum" />
+            <argument type="service" id="router" />
+        </service>
+    </services>
+</container>

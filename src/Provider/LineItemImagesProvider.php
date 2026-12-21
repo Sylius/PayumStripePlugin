@@ -84,7 +84,8 @@ final class LineItemImagesProvider implements LineItemImagesProviderInterface
         }
 
         try {
-            $url = $this->imagineCacheManager->getBrowserPath($path, $this->filterName);
+            // The public filter URL stays the same when Liip caches the filtered image.
+            $url = $this->imagineCacheManager->generateUrl($path, $this->filterName);
         } catch (Exception $e) {
             return $this->fallbackImage;
         }

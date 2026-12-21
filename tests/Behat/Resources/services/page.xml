@@ -21,6 +21,7 @@
             <argument type="service" id="test.client" />
             <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.page.shop.payum_notify_page" />
             <argument type="string">stripe_checkout_session</argument>
+            <argument type="service" id="tests.flux_se.sylius_payum_stripe_plugin.behat.mocker.api.checkout_session_mocker" />
         </service>
 
         <service id="tests.flux_se.sylius_payum_stripe_plugin.behat.page.external.stripe_js"
